@@ -8,11 +8,10 @@ assets here so they can be downloaded without authentication.
 
 To use heca, first install it on the machine where your work lives. Most
 users should install the [desktop app](#desktop-app); advanced users who
-want to run heca on a server or without a GUI can set up the
-[headless CLI](#headless-cli) instead.
+want to run heca on a server or without a GUI can use the
+[Docker backend](#docker-backend) or the [headless CLI](#headless-cli).
 
-Once a machine is running heca (as either the desktop app or the headless
-CLI), it becomes a heca host that you can also control remotely from the
+Once a machine is running heca, it becomes a host you can control from the
 [web app](#web-app).
 
 ## Desktop app
@@ -69,6 +68,42 @@ heca login
 heca daemon start
 ```
 
+## Docker backend
+
+With Docker running and the Compose v2 plugin installed, run this on the host
+where you want to keep your work. The installer starts the official
+`ghcr.io/getheca/heca-daemon:nightly` image and waits for it to become healthy.
+
+```sh
+curl -fsSLo install-heca-docker.sh https://raw.githubusercontent.com/getheca/heca-artifacts/main/docker/install.sh && sh install-heca-docker.sh
+```
+
+For NVIDIA GPU passthrough on Linux, use the GPU install command. The Docker
+host needs the NVIDIA Container Toolkit and Docker must list
+`nvidia.com/gpu=all` under CDI devices in `docker info`.
+
+```sh
+curl -fsSLo install-heca-docker.sh https://raw.githubusercontent.com/getheca/heca-artifacts/main/docker/install.sh && sh install-heca-docker.sh --gpu
+```
+
+Sign in with NyxID to discover this host from the desktop or web app. The
+backend enables Relay and listens locally on `127.0.0.1:7878`.
+
+```sh
+docker exec -it heca-backend-daemon-1 heca login
+docker exec heca-backend-daemon-1 heca --json daemon status
+```
+
+Repeat the same install command to start a stopped backend or reuse the running
+one. Adding or removing `--gpu` recreates the container and keeps its home
+directory, projects and login in the `heca-backend_home` Docker volume. Docker
+restarts the installed backend at boot when the Docker service starts.
+
+Set `HECA_PORT` if port 7878 is in use, `HECA_HOST_LABEL` to name the host
+in your account, or `HECA_DAEMON_IMAGE_TAG` to select a published tag.
+Pass the same settings on subsequent runs, for example
+`HECA_PORT=7881 HECA_HOST_LABEL=my-server sh install-heca-docker.sh --gpu`.
+
 ## Web app
 
 [app.heca.sh](https://app.heca.sh) lets you remotely control your heca hosts
@@ -78,9 +113,8 @@ headless CLI before the web app can do anything.
 
 ## Repository contents
 
-This repository intentionally contains no source code. Releases and their
-assets are the product; other heca artifact types may be published here in
-the future. Source lives in the main heca repositories.
+This repository hosts public release assets, download links and the Docker
+backend installer. The application source lives in the main heca repositories.
 
 ## Reporting issues
 
